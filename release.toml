@@ -1,0 +1,12 @@
+schema = 1
+name = "Clickable Quest Links"
+repository = "Rambomst/clickable-quest-links"
+changelog = "CHANGELOG.md"
+
+[package]
+folder = "ClickableQuestLinks"
+suffix = "-forever"
+files = ["ClickableQuestLinks.toc", "ClickableQuestLinks.lua", "LICENSE"]
+toc = "ClickableQuestLinks.toc"
+flavor = "forever"
+interface = 16001

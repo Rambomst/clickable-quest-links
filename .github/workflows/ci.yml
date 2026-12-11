@@ -54,3 +54,5 @@ jobs:
           # For gh, which finds the newest releases when the databases are "latest".
           GH_TOKEN: ${{ github.token }}
         run: tests/run.sh ${FILTER:+"$FILTER"}
+      - name: Test release tooling
+        run: python3 -m unittest discover -s .github/tests -v

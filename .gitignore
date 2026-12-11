@@ -2,3 +2,5 @@
 .release/
 # Python bytecode from tools/screenshots.py.
 __pycache__/
+__pycache__/
+*.pyc
