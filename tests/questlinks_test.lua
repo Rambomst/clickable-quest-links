@@ -50,6 +50,7 @@ local RAPTOR = "|cffffff00|Hquest:194:34|h[Raptor Mastery]|h|r"
 
 -- A client with chat and ItemRef loaded before the addons, as the real client has them.
 -- opts.questieDB (default true), opts.questie (Questie stand-in), opts.contract (fake QuestieDB contract),
+-- opts.questieDBAccessor ("available" without the global or "refused" with the global),
 -- opts.addon (default true; false boots Blizzard's behaviour alone, for comparison), opts.locale (the client language
 -- the addon loads under), opts.saved (saved variables; by default difficulty colours are off, so converted links are
 -- plain yellow), opts.level (the player's level; the sim's is 60), opts.ding, opts.polestar and opts.donData (load
@@ -82,6 +83,9 @@ local function boot(opts)
 	sim:loadBlizzard("Blizzard_UIPanels_Game")
 	if opts.contract then
 		sim.G.FAKE_QUESTIEDB_CONTRACT = opts.contract
+	end
+	if opts.questieDBAccessor then
+		sim.G.FAKE_QUESTIEDB_ACCESSOR = opts.questieDBAccessor
 	end
 	if opts.realQuestieDB then
 		realAddon(REAL_QUESTIEDB)
@@ -363,6 +367,37 @@ scenario("a QuestieDB with an incompatible contract counts as missing", function
 	eq(filtered(sim, "[[34] Raptor Mastery (194)]"), RAPTOR)
 	local plain = "[Raptor Mastery (194)]"
 	eq(filtered(sim, plain), plain)
+	sim:expectNoErrors(ADDON)
+end)
+
+scenario("QuestieDB contract 6: links and tooltips use the library returned at load", function()
+	local sim, G = boot({ questieDBAccessor = "available" })
+	local requests = G.FAKE_QUESTIEDB_REQUESTS
+	local requestedAtLoad = #requests
+	local link = filtered(sim, "[Raptor Mastery (194)]")
+	eq(link, RAPTOR)
+	serveQuests(sim, {})
+	click(G, link)
+	expectLines(tooltipLines(G), {
+		"Level:|r 34 (requires 30)",
+		"Starts:|r Hemet Nesingwary Jr.",
+		"Ends:|r Hemet Nesingwary Jr.",
+	})
+	eq(requestedAtLoad, 1, "requests at load")
+	eq(#requests, 1, "total requests")
+	eq(requests[1].contract, 6, "requested contract")
+	eq(requests[1].addonName, ADDON, "requesting addon")
+	sim:expectNoErrors(ADDON)
+end)
+
+scenario("QuestieDB contract 6: a refusal leaves Ding available", function()
+	local sim, G = boot({ questieDBAccessor = "refused", ding = true })
+	serveQuests(sim, {})
+	click(G, filtered(sim, "[Raptor Mastery (194)]"))
+	expectLines(tooltipLines(G), { "Starts:|r Ding's Hemet (Stranglethorn Vale)" })
+	local plain = "[A Note in the Water (9002)]"
+	eq(filtered(sim, plain), plain)
+	eq(#G.FAKE_QUESTIEDB_REQUESTS, 1, "total requests")
 	sim:expectNoErrors(ADDON)
 end)
 

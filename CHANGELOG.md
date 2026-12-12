@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.4
+
+- Quest links and tooltips now use QuestieDB's contract 6 API and continue to support older QuestieDB versions.
+
 ## v1.1.3
 
 - Now also on [Wago Addons](https://addons.wago.io/addons/clickable-quest-links). Nothing changes in game.

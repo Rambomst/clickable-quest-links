@@ -1,7 +1,5 @@
--- A stand-in for QuestieDB as Clickable Quest Links reads it: LibQuestieDB with Get(id, field) on Quest, Npc, Object
--- and Item, and RequireContract. Field names follow QuestieDB 1.1.0's src/meta (contract 4); startedBy and
--- finishedBy are { npcIDs, objectIDs, itemIDs } as there. FAKE_QUESTIEDB_CONTRACT lets a test pose as another
--- contract version.
+-- A stand-in for QuestieDB's Get(id, field) on Quest, Npc, Object and Item. Field names follow QuestieDB
+-- 1.1.0's src/meta; startedBy and finishedBy are { npcIDs, objectIDs, itemIDs }.
 local quests = {
 	[194] = {
 		name = "Raptor Mastery",
@@ -57,18 +55,35 @@ local function entity(rows)
 	}
 end
 
-LibQuestieDB = {
+local accessor = FAKE_QUESTIEDB_ACCESSOR
+local lib = {
 	Quest = entity(quests),
 	Npc = entity(npcs),
 	Object = entity(objects),
 	Item = entity(items),
-	contractVersion = FAKE_QUESTIEDB_CONTRACT or 4,
-	minSupportedContract = 1,
+	contractVersion = FAKE_QUESTIEDB_CONTRACT or (accessor == "available" and 6 or 4),
+	minSupportedContract = accessor == "available" and 6 or 1,
 }
 
-function LibQuestieDB.RequireContract(required)
-	if required > LibQuestieDB.contractVersion or required < LibQuestieDB.minSupportedContract then
+function lib.RequireContract(required)
+	if required > lib.contractVersion or required < lib.minSupportedContract then
 		return false, "incompatible QuestieDB contract"
 	end
 	return true
+end
+
+if accessor then
+	local requests = {}
+	FAKE_QUESTIEDB_REQUESTS = requests
+	function GetLibQuestieDB(contract, addonName)
+		requests[#requests + 1] = { contract = contract, addonName = addonName }
+		if lib.RequireContract(contract) then
+			return lib
+		end
+	end
+end
+
+-- Keep a usable global alongside a refusal to catch an improper fallback to it.
+if accessor ~= "available" then
+	LibQuestieDB = lib
 end

@@ -17,6 +17,14 @@
 --
 -- With Questie loaded this stays out of the way: Questie handles the same text with its own tooltip.
 
+local addonName, addon = ...
+local getQuestieDB = GetLibQuestieDB
+if getQuestieDB then
+	addon.LibQuestieDB = getQuestieDB(6, addonName)
+else
+	addon.LibQuestieDB = _G.LibQuestieDB
+end
+
 local QUEST_LINK = "|c%s|Hquest:%d:%d|h[%s]|h|r"
 local YELLOW = "ffffff00" -- the colour the client gives a quest link that has none (GetFixedLink)
 local QUESTIE_TEXT = "[[%d] %s (%d)]"
@@ -258,16 +266,16 @@ local function ClientCreatureName(creatureID)
 	end
 end
 
-local QUESTIEDB_CONTRACT = 4
+local QUESTIEDB_LEGACY_CONTRACT = 4
 
 local SOURCES = {
 	{
-		-- QuestieDB: LibQuestieDB, Get(id, field) on each entity; zones are AreaIDs.
+		-- QuestieDB: Get(id, field) on each entity; zones are AreaIDs.
 		Bind = function()
-			local lib = LibQuestieDB
+			local lib = addon.LibQuestieDB
 			local ok = type(lib) == "table" and lib.Quest and lib.Npc and lib.Object and lib.Item
-			if ok and lib.RequireContract then
-				ok = lib.RequireContract(QUESTIEDB_CONTRACT)
+			if ok and not getQuestieDB and lib.RequireContract then
+				ok = lib.RequireContract(QUESTIEDB_LEGACY_CONTRACT)
 			end
 			return ok and lib or nil
 		end,
